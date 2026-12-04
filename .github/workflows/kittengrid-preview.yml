@@ -1,0 +1,40 @@
+name: Kittengrid Preview
+on:
+  pull_request:
+    types:
+    - opened
+    - synchronize
+    - reopened
+    - ready_for_review
+  workflow_dispatch:
+    inputs:
+      pull_request_number:
+        description: PR number to deploy (trusted PRs only)
+        required: true
+        type: string
+jobs:
+  kittengrid:
+    if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/head', inputs.pull_request_number) || github.event.pull_request.head.sha }}
+        persist-credentials: false
+    - name: Stage public preview files
+      shell: bash
+      run: |-
+        mkdir .kittengrid-public
+        for file in index.html script.js dat.gui.min.js iconfont.ttf logo.png promo_back.png app_badge.png gp_badge.png LDR_LLL1_0.png; do
+          test -f "$file" && test ! -L "$file" || exit 1
+          cp -- "$file" .kittengrid-public/
+        done
+    - name: Preview Application
+      uses: kittengrid/actions/preview@main
+      with:
+        api-key: ${{ secrets.KITTENGRID_API_KEY }}
+        pull-request-number: ${{ inputs.pull_request_number }}

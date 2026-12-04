@@ -1,0 +1,11 @@
+services:
+  - name: web
+    cmd: python3
+    args: ["-m", "http.server", "4321", "--bind", "127.0.0.1", "--directory", ".kittengrid-public"]
+    host: 127.0.0.1
+    port: 4321
+    health_check:
+      path: /
+      interval: 10
+      timeout: 3
+      retries: 3
